@@ -1,74 +1,117 @@
-# Custom LINQ to Object
-
 ## Overview
-**Custom LINQ to Object** is a C# library designed to simplify working with in-memory data. It allows you to perform a variety of operations on collections, including sorting, filtering, grouping, joining, and transforming data. 
 
-The library was primarily created as an educational tool to help understand how LINQ works in C# and how data is processed step by step through a series of operations. It clearly demonstrates how queries are executed internally on in-memory objects without relying on external databases.
+SequenceKit is a C# library of sequence-processing operations built around `IEnumerable<T>`. Inspired by LINQ, it aims to explore the concepts and implementation techniques behind sequence processing in C#.
 
----
+It provides implementations of familiar operations for filtering, transforming, ordering, grouping, and aggregating in-memory sequences.
 
-## Deferred vs Immediate Execution
-One of the core concepts demonstrated by Custom LINQ to Object is the difference between:
+### Filtering and projection
 
-- **Deferred Execution:** Methods such as `MyWhere`, `MySelect`, and `MyOrderBy` build a pipeline of operations that are executed only when the final result is enumerated (e.g., via `foreach`). This allows you to chain multiple query operations efficiently before the data is actually processed.
+- `Where`
+- `Select`
+- `SelectMany`
 
-- **Immediate Execution:** Methods such as `MyCount`, `MyToList`, and `MyToArray` execute immediately, processing all in-memory data and returning results right away.
+### Cardinality and element access
 
-This design makes it easy to understand how LINQ pipelines work internally and how operations are applied sequentially on data.
+- `Any`
+- `All`
+- `Count`
+- `Contains`
+- `First`
+- `FirstOrDefault`
+- `Last`
+- `LastOrDefault`
+- `Single`
+- `SingleOrDefault`
+- `ElementAt`
+- `ElementAtOrDefault`
 
----
+### Ordering
 
-## Project Structure
+- `Order`
+- `OrderBy`
+- `OrderByDescending`
+- `ThenBy`
+- `ThenByDescending`
 
-### Repository
-Contains the main in-memory data sources, including employees and departments. Serves as the primary source for all queries.
+### Partitioning and pagination
 
-### Employee & Department
-- **Employee:** Represents an employee with properties like first name, last name, salary, and department.
-- **Department:** Represents a department with its details.
+- `Skip`
+- `SkipWhile`
+- `SkipLast`
+- `Take`
+- `TakeWhile`
+- `TakeLast`
+- `Chunk`
+- `Paginate`
 
-### EmployeeDto
-Data Transfer Objects (DTOs) used to represent query results after processing data. They simplify transferring and displaying results across different layers of the project.
+### Set and sequence operations
 
-### MyLinqMethods
-The core library containing custom LINQ-like extension methods, including:
+- `Distinct`
+- `DistinctBy`
+- `Except`
+- `ExceptBy`
+- `Intersect`
+- `IntersectBy`
+- `Union`
+- `UnionBy`
+- `Concat`
+- `SequenceEqual`
+- `Zip`
 
-- **Sorting:** `MyOrder`, `MyOrderBy`, `MyThenBy`
-- **Filtering:** `MyWhere`
-- **Grouping & Aggregation:** `MyGroupBy`, `MyToLookup`, `MyAggregate`
-- **Joining:** `MyJoin`, `MyLeftJoin`
-- **Projection & Transformation:** `MySelect`, `MySelectMany`, `MyCast`, `MyTypeOf`
-- **Collection Operations:** `MyTake`, `MySkip`, `MyDistinct`, `MyUnion`, `MyIntersect`, `MyExcept`
+### Grouping, lookup, and joining
 
-### MySorter
-A helper class for advanced sorting in Custom LINQ to Object. Supports sorting by keys in ascending or descending order and enables multi-level sorting using `ThenBy`.
+- `GroupBy`
+- `ToLookup`
+- `Join`
+- `LeftJoin`
 
-### QuickSorter
-An internal utility used by `MySorter` to efficiently sort large collections using the QuickSort algorithm.
+### Aggregation and conversion
 
----
+- `Aggregate`
+- `Min`
+- `MinBy`
+- `Max`
+- `MaxBy`
+- `Sum`
+- `Average`
+- `ToList`
+- `ToArray`
+- `ToHashSet`
+- `ToDictionary`
+- `AsEnumerable`
+- `Cast`
+- `OfType`
 
-## Usage Example
+## Deferred and immediate execution
+
+Sequence-returning methods, such as `Where`, `Select`, `Chunk`, and `OrderBy`, defer source enumeration until the returned sequence is enumerated. Their execution strategies differ: `Where` processes elements as they are requested, while `OrderBy` buffers the source and computes key values when the ordered sequence is enumerated.
+
+Ordering is stable for equal keys. `ThenBy` and `ThenByDescending` add ordering levels to an existing `OrderBy` or `OrderByDescending` sequence.
+
+Methods that return a single value or materialized collection, such as `Count`, `First`, `Aggregate`, `ToList`, and `ToDictionary`, execute when called and consume the source as needed.
+
+## Usage
 
 ```csharp
-using CustomLINQtoObject;
-using Repo;
+using SequenceKit;
+using SequenceKit.Demo;
 
-var allEmp = Repository.LoadEmployees();
-var result = allEmp
-    .MyOrder()                        // Base sorting
-    .MyOrderBy(x => x.Salary)         // Sort by salary
-    .MyThenBy(x => x.LastName, true)  // Descending by last name
-    .MyThenBy(x => x.Salary, true);   // Descending by salary
+var employees = Repository.LoadEmployees();
 
-foreach (var emp in result)
-    Console.WriteLine(emp);
+var result = employees
+    .Where(employee => employee.DepartmentId == 1)
+    .OrderBy(employee => employee.Salary)
+    .ThenByDescending(employee => employee.LastName)
+    .Select(employee => employee.FullName)
+    .ToList();
+```
 
+## Project structure
 
-This example demonstrates how to chain multiple sorting operations while keeping the code clean and readable.
+- `src/` contains the reusable implementation compiled by `SequenceKit.csproj`.
+- `samples/SequenceKit.Demo/` contains the console demonstration and sample data.
+- `SequenceKit.sln` builds the library and demonstration application.
 
-**Key Concepts Demonstrated:**
+## Scope and limitations
 
-- Step-by-step execution of LINQ queries on in-memory collections.
-- Difference between deferred and immediate execution.
-- Chaining operations in a pipeline to manipulate data efficiently.
+SequenceKit targets in-memory sequences and does not implement query providers, expression trees, deferred database queries, or every overload from `System.Linq.Enumerable`. Its public API follows common LINQ naming, but custom operations such as `Paginate` and `LeftJoin`, as well as supported overloads, are part of SequenceKit's implementation contract rather than direct guarantees of `System.Linq.Enumerable`.
